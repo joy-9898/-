@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>햄버거 쌓기 게임</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Jua (귀엽고 깔끔한 한글 폰트) & Pretendard -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;600;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-cream: #FFF8EE;
+      --card-bg: #FFFFFF;
+      --accent-orange: #FF7B39;
+      --accent-orange-dark: #E05E20;
+      --accent-yellow: #FFC93C;
+      --accent-green: #48BB78;
+      --accent-red: #F56565;
+      --text-brown: #4A3222;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-cream);
+      background-image: radial-gradient(#F3E2C7 1.5px, transparent 1.5px);
+      background-size: 22px 22px;
+      color: var(--text-brown);
+      font-family: 'Noto Sans KR', sans-serif;
+      overflow: hidden;
+      height: 100dvh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .font-jua {
+      font-family: 'Jua', sans-serif;
+    }
+
+    /* 게임 프레임 */
+    #app-container {
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      max-height: 900px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: linear-gradient(180deg, #FFFDF9 0%, #FFF3E0 100%);
+      box-shadow: 0 20px 50px rgba(74, 50, 34, 0.14);
+      overflow: hidden;
+    }
+
+    @media (min-width: 520px) {
+      #app-container {
+        height: 92dvh;
+        border-radius: 32px;
+        border: 4px solid #FFE2BC;
+      }
+    }
+
+    /* 상단 HUD */
+    .hud-card {
+      background: rgba(255, 255, 255, 0.92);
+      border: 2px solid #FFE2BC;
+      border-radius: 16px;
+      box-shadow: 0 4px 10px rgba(74, 50, 34, 0.06);
+    }
+
+    /* 캔버스 영역 */
+    #canvas-wrapper {
+      flex: 1;
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 귀여운 게임 버튼 스타일 */
+    .game-btn {
+      font-family: 'Jua', sans-serif;
+      background: linear-gradient(180deg, #FF9452 0%, #FF6B2B 100%);
+      color: #FFFFFF;
+      border: 3px solid #FFFFFF;
+      border-radius: 9999px;
+      box-shadow: 0 6px 0 #CC4A14, 0 10px 20px rgba(255, 107, 43, 0.35);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+
+    .game-btn:hover {
+      filter: brightness(1.04);
+    }
+
+    .game-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #CC4A14, 0 4px 10px rgba(255, 107, 43, 0.25);
+    }
+
+    .drop-btn {
+      font-family: 'Jua', sans-serif;
+      background: linear-gradient(180deg, #FFD452 0%, #FFB01F 100%);
+      color: #4A3222;
+      border: 3px solid #FFFFFF;
+      border-radius: 22px;
+      box-shadow: 0 6px 0 #CC8400, 0 8px 18px rgba(255, 176, 31, 0.35);
+      transition: transform 0.07s ease, box-shadow 0.07s ease;
+      cursor: pointer;
+    }
+
+    .drop-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #CC8400, 0 3px 8px rgba(255, 176, 31, 0.25);
+    }
+
+    .drop-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* 타이머 바 */
+    .timer-track {
+      background: #F5E1C8;
+      border-radius: 9999px;
+      overflow: hidden;
+      height: 12px;
+      border: 2px solid #FFFFFF;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .timer-fill {
+      height: 100%;
+      border-radius: 9999px;
+      transition: width 0.1s linear, background-color 0.3s ease;
+      background: linear-gradient(90deg, #48BB78 0%, #68D391 100%);
+    }
+
+    .timer-fill.warning {
+      background: linear-gradient(90deg, #F6AD55 0%, #ECC94B 100%);
+    }
+
+    .timer-fill.danger {
+      background: linear-gradient(90deg, #F56565 0%, #FC8181 100%);
+      animation: pulse-bar 0.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulse-bar {
+      from { opacity: 1; }
+      to { opacity: 0.65; }
+    }
+
+    /* 오버레이 모달 */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 248, 238, 0.88);
+      backdrop-filter: blur(6px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 30;
+      transition: opacity 0.25s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .modal-card {
+      background: #FFFFFF;
+      border: 4px solid #FFE2BC;
+      border-radius: 28px;
+      box-shadow: 0 16px 40px rgba(74, 50, 34, 0.12);
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 360px;
+      text-align: center;
+    }
+
+    /* 둥실둥실 애니메이션 */
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    .animate-float {
+      animation: float 2.4s ease-in-out infinite;
+    }
+
+    /* 콤보 배지 팝 애니메이션 */
+    @keyframes pop-in {
+      0% { transform: scale(0.6); opacity: 0; }
+      70% { transform: scale(1.15); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .combo-pop {
+      animation: pop-in 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body>
+  <div id="app-container">
+    <!-- 상단 HUD 영역 -->
+    <header class="w-full px-3 pt-3 pb-2 z-10 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <!-- 점수 -->
+        <div class="hud-card flex-1 px-3 py-1.5 flex flex-col items-center">
+          <span class="text-[11px] font-bold text-amber-700/70 leading-tight">점수</span>
+          <span id="hud-score" class="font-jua text-xl text-[#4A3222] leading-tight">0</span>
+        </div>
+
+        <!-- 완성한 햄버거 개수 -->
+        <div class="hud-card flex-1 px-3 py-1.5 flex flex-col items-center">
+          <span class="text-[11px] font-bold text-amber-700/70 leading-tight">완성 버거</span>
+          <span class="font-jua text-xl text-[#E05E20] leading-tight">
+            <span id="hud-burgers">0</span><span class="text-sm ml-0.5">개</span>
+          </span>
+        </div>
+
+        <!-- 콤보 -->
+        <div class="hud-card flex-1 px-3 py-1.5 flex flex-col items-center">
+          <span class="text-[11px] font-bold text-amber-700/70 leading-tight">콤보</span>
+          <span id="hud-combo" class="font-jua text-xl text-[#48BB78] leading-tight">0</span>
+        </div>
+
+        <!-- 음소거 토글 버튼 -->
+        <button id="mute-btn" type="button" aria-label="음소거 전환"
+          class="hud-card w-11 h-11 flex items-center justify-center text-xl hover:bg-amber-50 active:scale-95 transition">
+          <span id="mute-icon">🔊</span>
+        </button>
+      </div>
+
+      <!-- 남은 시간 게이지 바 & 다음 재료 안내 -->
+      <div class="flex items-center gap-2.5 px-1">
+        <div class="flex items-center gap-1 min-w-[60px]">
+          <span class="text-sm">⏱️</span>
+          <span id="hud-time" class="font-jua text-lg text-[#4A3222]">60초</span>
+        </div>
+        <div class="timer-track flex-1">
+          <div id="timer-fill" class="timer-fill" style="width: 100%;"></div>
+        </div>
+        <div class="hud-card px-2.5 py-0.5 text-[11px] font-bold text-amber-800 whitespace-nowrap">
+          다음: <span id="hud-next-ing" class="text-[#E05E20]">아래 빵</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 게임 캔버스 영역 -->
+    <main id="canvas-wrapper">
+      <canvas id="game-canvas"></canvas>
+    </main>
+
+    <!-- 하단 컨트롤 영역 (캔버스 외부 배치) -->
+    <footer class="w-full px-4 pb-4 pt-2 z-10 flex flex-col items-center gap-1.5">
+      <button id="drop-btn" type="button" class="drop-btn w-full py-3.5 text-2xl tracking-wide flex items-center justify-center gap-2">
+        <span>떨어뜨리기</span>
+        <span class="text-sm font-sans font-bold opacity-75 hidden sm:inline">(Space / 클릭)</span>
+      </button>
+      <p class="text-[11px] text-amber-800/60 font-medium">
+        화면을 터치하거나 스페이스바를 눌러 재료를 쌓아보세요!
+      </p>
+    </footer>
+
+    <!-- 시작 화면 오버레이 -->
+    <section id="start-overlay" class="overlay">
+      <div class="modal-card">
+        <!-- 귀여운 SVG 햄버거 아이콘 -->
+        <div class="w-28 h-24 mx-auto mb-2 animate-float">
+          <svg viewBox="0 0 120 100" class="w-full h-full drop-shadow-md">
+            <!-- 위 빵 -->
+            <path d="M18 46 C18 16, 102 16, 102 46 Z" fill="#F4A442" stroke="#D9822B" stroke-width="2"/>
+            <ellipse cx="42" cy="28" rx="3.5" ry="2" fill="#FFF3D1" transform="rotate(-18 42 28)"/>
+            <ellipse cx="62" cy="22" rx="3.5" ry="2" fill="#FFF3D1" transform="rotate(8 62 22)"/>
+            <ellipse cx="80" cy="30" rx="3.5" ry="2" fill="#FFF3D1" transform="rotate(20 80 30)"/>
+            <!-- 양상추 -->
+            <path d="M14 50 Q24 44 34 50 T54 50 T74 50 T94 50 T106 50 L106 56 Q96 61 86 56 T66 56 T46 56 T26 56 T14 56 Z" fill="#5CCB5F"/>
+            <!-- 토마토 -->
+            <rect x="20" y="55" width="80" height="8" rx="4" fill="#F04E4E"/>
+            <!-- 치즈 -->
+            <path d="M18 62 L102 62 L100 68 L62 76 L20 68 Z" fill="#FFD43B"/>
+            <!-- 패티 -->
+            <rect x="17" y="67" width="86" height="12" rx="6" fill="#6E3B26"/>
+            <!-- 아래 빵 -->
+            <path d="M18 79 L102 79 C102 90, 92 94, 60 94 C28 94, 18 90, 18 79 Z" fill="#F4A442" stroke="#D9822B" stroke-width="2"/>
+          </svg>
+        </div>
+
+        <h1 class="font-jua text-4xl text-[#4A3222] mb-1">햄버거 쌓기 게임</h1>
+        <p class="text-sm font-bold text-[#E05E20] mb-4">60초 안에 최고의 버거 셰프가 되세요!</p>
+
+        <div class="bg-[#FFF8EE] rounded-2xl p-3.5 text-left text-xs text-[#5C402C] space-y-2 mb-5 border-2 border-[#FFE8C8]">
+          <div class="flex items-start gap-2">
+            <span>🍔</span>
+            <span>위에서 움직이는 재료를 <strong>터치/클릭</strong> 또는 <strong>스페이스바</strong>로 떨어뜨려 쌓아요.</span>
+          </div>
+          <div class="flex items-start gap-2">
+            <span>✨</span>
+            <span>정중앙에 맞추면 <strong>PERFECT!</strong> 콤보와 보너스 점수를 얻어요.</span>
+          </div>
+          <div class="flex items-start gap-2">
+            <span>⏱️</span>
+            <span><strong>위 빵</strong>까지 올리면 버거 1개 완성! 60초 동안 최대한 많이 완성하세요.</span>
+          </div>
+        </div>
+
+        <div class="text-xs font-bold text-amber-700/80 mb-4">
+          🏆 최고 기록: <span id="start-best-score" class="text-[#E05E20]">0</span>점
+        </div>
+
+        <button id="start-btn" type="button" class="game-btn w-full py-3.5 text-2xl">
+          게임 시작
+        </button>
+      </div>
+    </section>
+
+    <!-- 게임 종료 화면 오버레이 -->
+    <section id="gameover-overlay" class="overlay hidden">
+      <div class="modal-card">
+        <div class="text-5xl mb-2">🎉</div>
+        <h2 class="font-jua text-3xl text-[#4A3222] mb-1">영업 종료!</h2>
+        <p class="text-sm text-amber-700/80 font-medium mb-4">60초 동안 멋진 버거를 만들었어요</p>
+
+        <div class="grid grid-cols-2 gap-3 mb-4">
+          <div class="bg-[#FFF8EE] rounded-2xl p-3 border-2 border-[#FFE8C8]">
+            <div class="text-[11px] font-bold text-amber-700/70">최종 점수</div>
+            <div id="result-score" class="font-jua text-2xl text-[#4A3222] mt-0.5">0</div>
+          </div>
+          <div class="bg-[#FFF8EE] rounded-2xl p-3 border-2 border-[#FFE8C8]">
+            <div class="text-[11px] font-bold text-amber-700/70">완성한 햄버거</div>
+            <div class="font-jua text-2xl text-[#E05E20] mt-0.5">
+              <span id="result-burgers">0</span>개
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-amber-50 rounded-2xl px-4 py-2.5 border-2 border-amber-200 mb-5 flex items-center justify-between">
+          <span class="text-xs font-bold text-amber-800">🏆 최고 기록</span>
+          <span class="font-jua text-xl text-[#E05E20]">
+            <span id="result-best-score">0</span>점
+          </span>
+        </div>
+
+        <div id="new-record-badge" class="hidden text-xs font-bold text-white bg-[#48BB78] rounded-full px-3 py-1 mb-4 inline-block">
+          ✨ 새로운 최고 기록 달성! ✨
+        </div>
+
+        <button id="restart-btn" type="button" class="game-btn w-full py-3.5 text-2xl">
+          다시하기
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /**
+     * ============================================================
+     * 1. 사운드 매니저 (Web Audio API - 외부 파일 없이 경쾌한 효과음 합성)
+     * ============================================================
+     */
+    class SoundManager {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      // 사용자 첫 상호작용 시 AudioContext 초기화
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      // 기본 톤 재생 도우미
+      playTone(freq, type = 'sine', duration = 0.1, gainVal = 0.15, slideTo = null, delay = 0) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo !== null) {
+          osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        }
+
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      // 재료 착! 쌓는 소리
+      playStack() {
+        this.init();
+        this.playTone(260, 'triangle', 0.09, 0.22, 130);
+        this.playTone(520, 'sine', 0.05, 0.08, 400, 0.01);
+      }
+
+      // PERFECT! 콤보 효과음
+      playPerfect(combo = 1) {
+        this.init();
+        const boost = Math.min(combo, 10) * 28;
+        this.playTone(523.25 + boost, 'sine', 0.12, 0.18, null, 0);
+        this.playTone(659.25 + boost, 'sine', 0.15, 0.18, null, 0.06);
+        this.playTone(783.99 + boost, 'triangle', 0.22, 0.16, null, 0.12);
+      }
+
+      // 재료 떨어뜨리기 실패(빗나감) 소리
+      playMiss() {
+        this.init();
+        this.playTone(240, 'sawtooth', 0.14, 0.1, 140, 0);
+        this.playTone(160, 'sawtooth', 0.22, 0.1, 80, 0.09);
+      }
+
+      // 햄버거 1세트 완성 팡파르
+      playBurgerComplete() {
+        this.init();
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, idx) => {
+          this.playTone(n, 'triangle', 0.24, 0.18, null, idx * 0.075);
+        });
+      }
+
+      // 게임 종료 알람 소리
+      playGameOver() {
+        this.init();
+        this.playTone(587.33, 'triangle', 0.18, 0.18, null, 0);
+        this.playTone(493.88, 'triangle', 0.18, 0.18, null, 0.16);
+        this.playTone(440.00, 'triangle', 0.38, 0.2, null, 0.32);
+      }
+
+      // 버튼 클릭 톡 소리
+      playClick() {
+        this.init();
+        this.playTone(440, 'sine', 0.05, 0.1, 560);
+      }
+    }
+
+    const sound = new SoundManager();
+
+    /**
+     * ============================================================
+     * 2. 게임 상수 및 햄버거 재료 정의
+     * ============================================================
+     */
+    const GAME_DURATION = 60; // 제한 시간 60초
+    const STORAGE_KEY = 'hamburger_stack_best_score_v1';
+
+    // 햄버거 1세트 순서 (아래 빵 -> 패티 -> 치즈 -> 양상추 -> 토마토 -> 위 빵)
+    const INGREDIENTS = [
+      { id: 'bottomBun', name: '아래 빵', width: 156, height: 26, score: 100 },
+      { id: 'patty',     name: '패티',    width: 148, height: 22, score: 120 },
+      { id: 'cheese',    name: '치즈',    width: 152, height: 14, score: 110 },
+      { id: 'lettuce',   name: '양상추',  width: 156, height: 16, score: 110 },
+      { id: 'tomato',    name: '토마토',  width: 144, height: 16, score: 110 },
+      { id: 'topBun',    name: '위 빵',   width: 156, height: 38, score: 250 }
+    ];
+
+    /**
+     * ============================================================
+     * 3. DOM 요소 참조
+     * ============================================================
+     */
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    const canvasWrapper = document.getElementById('canvas-wrapper');
+
+    const hudScore = document.getElementById('hud-score');
+    const hudBurgers = document.getElementById('hud-burgers');
+    const hudCombo = document.getElementById('hud-combo');
+    const hudTime = document.getElementById('hud-time');
+    const timerFill = document.getElementById('timer-fill');
+    const hudNextIng = document.getElementById('hud-next-ing');
+
+    const muteBtn = document.getElementById('mute-btn');
+    const muteIcon = document.getElementById('mute-icon');
+    const dropBtn = document.getElementById('drop-btn');
+
+    const startOverlay = document.getElementById('start-overlay');
+    const startBtn = document.getElementById('start-btn');
+    const startBestScore = document.getElementById('start-best-score');
+
+    const gameoverOverlay = document.getElementById('gameover-overlay');
+    const restartBtn = document.getElementById('restart-btn');
+    const resultScore = document.getElementById('result-score');
+    const resultBurgers = document.getElementById('result-burgers');
+    const resultBestScore = document.getElementById('result-best-score');
+    const newRecordBadge = document.getElementById('new-record-badge');
+
+    /**
+     * ============================================================
+     * 4. 게임 상태 변수
+     * ============================================================
+     */
+    let state = {
+      status: 'start', // 'start' | 'playing' | 'gameover'
+      width: 400,
+      height: 500,
+      plateY: 420,
+      plateWidth: 200,
+      score: 0,
+      burgers: 0,
+      combo: 0,
+      bestScore: 0,
+      timeLeft: GAME_DURATION,
+      currentIngIdx: 0,
+      stack: [],          // 현재 접시 위에 쌓인 재료들
+      movingPiece: null,  // 좌우로 움직이거나 떨어지는 중인 재료
+      fallingPieces: [],  // 빗나가서 아래로 추락하는 재료들
+      floatingTexts: [],  // PERFECT!, +100, 완성! 등 팝업 텍스트
+      particles: [],      // 반짝이/색종이 파티클
+      completedAnim: null,// 완성된 햄버거 퇴장 애니메이션
+      shakeTime: 0,       // 화면 살짝 흔들림 시간
+      scaleFactor: 1      // 화면 너비에 따른 재료 크기 비율
+    };
+
+    let lastTimestamp = 0;
+    let timerInterval = null;
+
+    // 최고 기록 불러오기
+    function loadBestScore() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        state.bestScore = saved ? parseInt(saved, 10) || 0 : 0;
+      } catch (e) {
+        state.bestScore = 0;
+      }
+      startBestScore.textContent = state.bestScore.toLocaleString();
+    }
+
+    function saveBestScore(newScore) {
+      if (newScore > state.bestScore) {
+        state.bestScore = newScore;
+        try {
+          localStorage.setItem(STORAGE_KEY, String(state.bestScore));
+        } catch (e) {}
+        return true;
+      }
+      return false;
+    }
+
+    /**
+     * ============================================================
+     * 5. 반응형 캔버스 리사이즈
+     * ============================================================
+     */
+    function resizeCanvas() {
+      const rect = canvasWrapper.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      state.width = Math.max(280, rect.width);
+      state.height = Math.max(300, rect.height);
+
+      canvas.width = Math.floor(state.width * dpr);
+      canvas.height = Math.floor(state.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // 접시 위치 및 크기 비율 조정
+      state.scaleFactor = Math.min(1.08, Math.max(0.76, state.width / 400));
+      state.plateWidth = 210 * state.scaleFactor;
+      state.plateY = state.height - 62;
+    }
+
+    /**
+     * ============================================================
+     * 6. 햄버거 재료 플랫 일러스트 드로잉 함수
+     * ============================================================
+     */
+    function drawRoundRect(x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function drawIngredient(type, centerX, bottomY, width, height) {
+      const x = centerX - width / 2;
+      const y = bottomY - height;
+
+      ctx.save();
+      // 부드러운 그림자
+      ctx.shadowColor = 'rgba(74, 50, 34, 0.14)';
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetY = 2;
+
+      if (type === 'bottomBun') {
+        // 아래 빵
+        ctx.fillStyle = '#F3A953';
+        drawRoundRect(x, y, width, height, 10);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#D98632';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // 빵 위쪽 하이라이트
+        ctx.fillStyle = '#F8C47E';
+        drawRoundRect(x + 8, y + 3, width - 16, 6, 3);
+        ctx.fill();
+      } else if (type === 'patty') {
+        // 패티
+        ctx.fillStyle = '#6E3B26';
+        drawRoundRect(x, y, width, height, 9);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#4E2717';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // 그릴 마크
+        ctx.fillStyle = '#854B33';
+        const markCount = 4;
+        for (let i = 0; i < markCount; i++) {
+          const mx = x + 18 + (i * (width - 36)) / markCount;
+          drawRoundRect(mx, y + 5, 16, 4, 2);
+          ctx.fill();
+        }
+      } else if (type === 'cheese') {
+        // 치즈 (살짝 녹아내린 삼각형 포인트)
+        ctx.fillStyle = '#FFD43B';
+        ctx.beginPath();
+        ctx.moveTo(x, y + 2);
+        ctx.lineTo(x + width, y + 2);
+        ctx.lineTo(x + width - 4, y + height - 2);
+        ctx.lineTo(centerX + width * 0.22, y + height + 7);
+        ctx.lineTo(centerX - width * 0.05, y + height - 2);
+        ctx.lineTo(centerX - width * 0.28, y + height + 5);
+        ctx.lineTo(x + 4, y + height - 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#E6B800';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      } else if (type === 'lettuce') {
+        // 양상추 (물결 모양)
+        ctx.fillStyle = '#5CCB5F';
+        ctx.beginPath();
+        const waves = 6;
+        const step = width / waves;
+        ctx.moveTo(x, y + height / 2);
+        for (let i = 0; i < waves; i++) {
+          const wx = x + i * step;
+          ctx.quadraticCurveTo(wx + step / 2, y - 4, wx + step, y + height / 2);
+        }
+        ctx.lineTo(x + width, y + height);
+        for (let i = waves; i > 0; i--) {
+          const wx = x + i * step;
+          ctx.quadraticCurveTo(wx - step / 2, y + height + 5, wx - step, y + height - 2);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#3E9E42';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      } else if (type === 'tomato') {
+        // 토마토 (슬라이스 두 겹 느낌)
+        ctx.fillStyle = '#F04E4E';
+        drawRoundRect(x + 4, y, width - 8, height, 7);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#C93636';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        // 밝은 단면 줄
+        ctx.fillStyle = '#FF7A7A';
+        drawRoundRect(x + 14, y + 3, width - 28, 4, 2);
+        ctx.fill();
+      } else if (type === 'topBun') {
+        // 위 빵 (돔 모양 + 참깨)
+        ctx.fillStyle = '#F4A442';
+        ctx.beginPath();
+        ctx.moveTo(x, bottomY);
+        ctx.bezierCurveTo(x, y - 6, x + width, y - 6, x + width, bottomY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#D9822B';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // 윤기 하이라이트
+        ctx.fillStyle = 'rgba(255, 244, 214, 0.55)';
+        ctx.beginPath();
+        ctx.ellipse(centerX - width * 0.18, y + height * 0.38, width * 0.15, 4.5, -0.35, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 참깨
+        ctx.fillStyle = '#FFF3D1';
+        const seeds = [
+          { dx: -0.25, dy: 0.45, r: -0.3 },
+          { dx: -0.05, dy: 0.25, r: 0.2 },
+          { dx: 0.18, dy: 0.32, r: 0.35 },
+          { dx: 0.30, dy: 0.58, r: 0.5 },
+          { dx: -0.32, dy: 0.72, r: -0.5 },
+          { dx: 0.05, dy: 0.60, r: -0.1 }
+        ];
+        seeds.forEach(s => {
+          ctx.save();
+          ctx.translate(centerX + width * s.dx, y + height * s.dy);
+          ctx.rotate(s.r);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 4.2, 2.3, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      ctx.restore();
+    }
+
+    // 하얀 도자기 접시 그리기
+    function drawPlate(centerX, y, width) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(74, 50, 34, 0.16)';
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 6;
+
+      // 접시 바깥
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.ellipse(centerX, y + 6, width / 2, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.shadowColor = 'transparent';
+      ctx.strokeStyle = '#E8D8C3';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // 접시 안쪽 라인
+      ctx.strokeStyle = '#F5E8D5';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(centerX, y + 5, width / 2 - 18, 9, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    /**
+     * ============================================================
+     * 7. 이펙트 및 텍스트 팝업 생성
+     * ============================================================
+     */
+    function spawnFloatingText(text, x, y, color = '#FF6B2B', size = 24) {
+      state.floatingTexts.push({
+        text,
+        x,
+        y,
+        color,
+        size,
+        life: 1,
+        vy: -1.4
+      });
+    }
+
+    function spawnParticles(x, y, count = 14, colors = ['#FFD43B', '#FF7B39', '#48BB78', '#FF6B6B']) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const speed = 2 + Math.random() * 3.8;
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2.2,
+          size: 4 + Math.random() * 4,
+          color: colors[i % colors.length],
+          life: 1,
+          decay: 0.02 + Math.random() * 0.02
+        });
+      }
+    }
+
+    /**
+     * ============================================================
+     * 8. 게임 로직 (재료 생성, 떨어뜨리기, 판정, 햄버거 완성)
+     * ============================================================
+     */
+    function getStackTopY() {
+      if (state.stack.length === 0) return state.plateY;
+      const top = state.stack[state.stack.length - 1];
+      return top.bottomY - top.height + 3; // 재료끼리 살짝 겹쳐 먹음직스럽게 표현
+    }
+
+    function spawnNextIngredient() {
+      const def = INGREDIENTS[state.currentIngIdx];
+      hudNextIng.textContent = def.name;
+
+      const w = def.width * state.scaleFactor;
+      const h = def.height * state.scaleFactor;
+
+      // 콤보가 쌓일수록 이동 속도가 빨라져 긴장감 부여
+      const baseSpeed = 195 + Math.min(state.burgers * 18, 120);
+      const comboBonus = Math.min(state.combo, 12) * 14;
+      const speed = baseSpeed + comboBonus;
+
+      const fromLeft = Math.random() < 0.5;
+      const spawnY = Math.max(66, Math.min(115, getStackTopY() - 165));
+
+      state.movingPiece = {
+        id: def.id,
+        name: def.name,
+        score: def.score,
+        x: fromLeft ? w / 2 + 12 : state.width - w / 2 - 12,
+        y: spawnY,
+        width: w,
+        height: h,
+        dir: fromLeft ? 1 : -1,
+        speed: speed,
+        dropping: false,
+        vy: 0
+      };
+    }
+
+    function triggerDrop() {
+      if (state.status !== 'playing' || !state.movingPiece || state.movingPiece.dropping || state.completedAnim) {
+        return;
+      }
+      state.movingPiece.dropping = true;
+      state.movingPiece.vy = 600; // 초기 낙하 속도
+    }
+
+    function handleLanding(piece) {
+      const targetCenterX = state.stack.length === 0
+        ? state.width / 2
+        : state.stack[state.stack.length - 1].x;
+      const targetWidth = state.stack.length === 0
+        ? state.plateWidth * 0.82
+        : state.stack[state.stack.length - 1].width;
+
+      const diff = Math.abs(piece.x - targetCenterX);
+      const perfectThreshold = 11 * state.scaleFactor;
+      const maxAllowedOffset = targetWidth * 0.54;
+
+      if (diff <= maxAllowedOffset) {
+        // 쌓기 성공!
+        const bottomY = getStackTopY();
+        state.stack.push({
+          id: piece.id,
+          x: piece.x,
+          bottomY: bottomY,
+          width: piece.width,
+          height: piece.height
+        });
+
+        let gained = piece.score;
+
+        if (diff <= perfectThreshold) {
+          // PERFECT! 판정
+          state.combo += 1;
+          const bonus = 50 * Math.min(state.combo, 10);
+          gained += bonus;
+          state.score += gained;
+          sound.playPerfect(state.combo);
+          spawnFloatingText(`PERFECT! +${gained}`, piece.x, bottomY - piece.height - 16, '#FF6B2B', 24);
+          spawnParticles(piece.x, bottomY - piece.height / 2, 16);
+          state.shakeTime = 0.08;
+        } else {
+          // 일반 성공 (조금 어긋남)
+          state.combo = 0;
+          state.score += gained;
+          sound.playStack();
+          spawnFloatingText(`+${gained}`, piece.x, bottomY - piece.height - 12, '#4A3222', 19);
+        }
+
+        updateHUD();
+
+        // 위 빵까지 올려 1세트 완성!
+        if (piece.id === 'topBun') {
+          state.burgers += 1;
+          const setBonus = 300;
+          state.score += setBonus;
+          updateHUD();
+          sound.playBurgerComplete();
+          spawnFloatingText(`🍔 완성! +${setBonus}`, state.width / 2, bottomY - piece.height - 46, '#E05E20', 28);
+          spawnParticles(state.width / 2, bottomY - 40, 26, ['#FFD43B', '#FF7B39', '#48BB78', '#FF6B6B', '#63B3ED']);
+
+          state.movingPiece = null;
+          state.completedAnim = {
+            timer: 0,
+            duration: 0.65,
+            offsetX: 0
+          };
+        } else {
+          state.currentIngIdx += 1;
+          state.movingPiece = null;
+          spawnNextIngredient();
+        }
+      } else {
+        // 너무 벗어나서 떨어짐 (실패 처리 -> 콤보 초기화 & 재료 추락)
+        state.combo = 0;
+        updateHUD();
+        sound.playMiss();
+        state.shakeTime = 0.14;
+        spawnFloatingText('앗! 빗나감', piece.x, getStackTopY() - 28, '#F56565', 22);
+
+        state.fallingPieces.push({
+          ...piece,
+          bottomY: getStackTopY(),
+          vy: 200,
+          vx: piece.x < targetCenterX ? -120 : 120,
+          rot: 0,
+          vrot: piece.x < targetCenterX ? -4 : 4
+        });
+
+        state.movingPiece = null;
+        spawnNextIngredient();
+      }
+    }
+
+    function updateHUD() {
+      hudScore.textContent = state.score.toLocaleString();
+      hudBurgers.textContent = state.burgers.toLocaleString();
+      hudCombo.textContent = state.combo.toLocaleString();
+
+      // 콤보 팝 애니메이션
+      if (state.combo > 0) {
+        hudCombo.classList.remove('combo-pop');
+        void hudCombo.offsetWidth;
+        hudCombo.classList.add('combo-pop');
+      }
+    }
+
+    function updateTimerUI() {
+      const clamped = Math.max(0, state.timeLeft);
+      hudTime.textContent = `${clamped}초`;
+      const pct = (clamped / GAME_DURATION) * 100;
+      timerFill.style.width = `${pct}%`;
+
+      timerFill.classList.remove('warning', 'danger');
+      if (clamped <= 10) {
+        timerFill.classList.add('danger');
+      } else if (clamped <= 25) {
+        timerFill.classList.add('warning');
+      }
+    }
+
+    /**
+     * ============================================================
+     * 9. 게임 시작 / 종료 제어
+     * ============================================================
+     */
+    function startGame() {
+      sound.init();
+      sound.playClick();
+
+      state.status = 'playing';
+      state.score = 0;
+      state.burgers = 0;
+      state.combo = 0;
+      state.timeLeft = GAME_DURATION;
+      state.currentIngIdx = 0;
+      state.stack = [];
+      state.fallingPieces = [];
+      state.floatingTexts = [];
+      state.particles = [];
+      state.completedAnim = null;
+      state.shakeTime = 0;
+
+      updateHUD();
+      updateTimerUI();
+      dropBtn.disabled = false;
+
+      startOverlay.classList.add('hidden');
+      gameoverOverlay.classList.add('hidden');
+
+      spawnNextIngredient();
+
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (state.status !== 'playing') return;
+        state.timeLeft -= 1;
+        updateTimerUI();
+        if (state.timeLeft <= 0) {
+          endGame();
+        }
+      }, 1000);
+    }
+
+    function endGame() {
+      state.status = 'gameover';
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      state.movingPiece = null;
+      dropBtn.disabled = true;
+
+      sound.playGameOver();
+
+      const isNewRecord = saveBestScore(state.score);
+      resultScore.textContent = state.score.toLocaleString();
+      resultBurgers.textContent = state.burgers.toLocaleString();
+      resultBestScore.textContent = state.bestScore.toLocaleString();
+      startBestScore.textContent = state.bestScore.toLocaleString();
+
+      if (isNewRecord && state.score > 0) {
+        newRecordBadge.classList.remove('hidden');
+      } else {
+        newRecordBadge.classList.add('hidden');
+      }
+
+      gameoverOverlay.classList.remove('hidden');
+    }
+
+    /**
+     * ============================================================
+     * 10. 메인 업데이트 & 렌더링 루프
+     * ============================================================
+     */
+    function update(dt) {
+      if (state.shakeTime > 0) {
+        state.shakeTime = Math.max(0, state.shakeTime - dt);
+      }
+
+      // 완성된 햄버거 퇴장 애니메이션
+      if (state.completedAnim) {
+        state.completedAnim.timer += dt;
+        const progress = state.completedAnim.timer / state.completedAnim.duration;
+        if (progress > 0.35) {
+          const slideP = (progress - 0.35) / 0.65;
+          state.completedAnim.offsetX = Math.pow(slideP, 2) * (state.width + 120);
+        }
+        if (state.completedAnim.timer >= state.completedAnim.duration) {
+          state.completedAnim = null;
+          state.stack = [];
+          state.currentIngIdx = 0;
+          if (state.status === 'playing') {
+            spawnNextIngredient();
+          }
+        }
+      }
+
+      // 이동/낙하 중인 재료 업데이트
+      if (state.movingPiece) {
+        const p = state.movingPiece;
+        if (!p.dropping) {
+          p.x += p.dir * p.speed * dt;
+          const minX = p.width / 2 + 8;
+          const maxX = state.width - p.width / 2 - 8;
+          if (p.x <= minX) {
+            p.x = minX;
+            p.dir = 1;
+          } else if (p.x >= maxX) {
+            p.x = maxX;
+            p.dir = -1;
+          }
+        } else {
+          p.vy += 1800 * dt; // 중력 가속도
+          p.y += p.vy * dt;
+          const targetBottomY = getStackTopY();
+          if (p.y >= targetBottomY) {
+            p.y = targetBottomY;
+            handleLanding(p);
+          }
+        }
+      }
+
+      // 빗나가서 떨어지는 재료 업데이트
+      for (let i = state.fallingPieces.length - 1; i >= 0; i--) {
+        const fp = state.fallingPieces[i];
+        fp.vy += 1400 * dt;
+        fp.bottomY += fp.vy * dt;
+        fp.x += fp.vx * dt;
+        fp.rot += fp.vrot * dt;
+        if (fp.bottomY > state.height + 120) {
+          state.fallingPieces.splice(i, 1);
+        }
+      }
+
+      // 떠오르는 텍스트 업데이트
+      for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = state.floatingTexts[i];
+        ft.y += ft.vy;
+        ft.life -= dt * 1.45;
+        if (ft.life <= 0) {
+          state.floatingTexts.splice(i, 1);
+        }
+      }
+
+      // 파티클 업데이트
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.vy += 0.16;
+        pt.life -= pt.decay;
+        if (pt.life <= 0) {
+          state.particles.splice(i, 1);
+        }
+      }
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, state.width, state.height);
+
+      ctx.save();
+      if (state.shakeTime > 0) {
+        const mag = 4;
+        ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
+      }
+
+      // 은은한 주방 배경 장식 (테이블 상판)
+      ctx.fillStyle = '#FCE8CA';
+      ctx.fillRect(0, state.plateY + 4, state.width, state.height - state.plateY);
+      ctx.fillStyle = '#F5D5A8';
+      ctx.fillRect(0, state.plateY + 4, state.width, 5);
+
+      // 중앙 가이드 점선 (정확히 맞추기 돕는 은은한 가이드)
+      if (state.status === 'playing' && !state.completedAnim) {
+        const guideX = state.stack.length === 0
+          ? state.width / 2
+          : state.stack[state.stack.length - 1].x;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(224, 94, 32, 0.18)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(guideX, 24);
+        ctx.lineTo(guideX, getStackTopY());
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 접시 및 쌓인 재료 그리기
+      const slideX = state.completedAnim ? state.completedAnim.offsetX : 0;
+      ctx.save();
+      ctx.translate(slideX, 0);
+      drawPlate(state.width / 2, state.plateY, state.plateWidth);
+      state.stack.forEach(item => {
+        drawIngredient(item.id, item.x, item.bottomY, item.width, item.height);
+      });
+      ctx.restore();
+
+      // 빗나간 재료 그리기
+      state.fallingPieces.forEach(fp => {
+        ctx.save();
+        ctx.translate(fp.x, fp.bottomY - fp.height / 2);
+        ctx.rotate(fp.rot);
+        drawIngredient(fp.id, 0, fp.height / 2, fp.width, fp.height);
+        ctx.restore();
+      });
+
+      // 현재 움직이거나 떨어지는 재료 그리기
+      if (state.movingPiece) {
+        const p = state.movingPiece;
+        drawIngredient(p.id, p.x, p.y, p.width, p.height);
+      }
+
+      // 파티클 그리기
+      state.particles.forEach(pt => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // 팝업 텍스트 그리기
+      state.floatingTexts.forEach(ft => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.life);
+        ctx.font = `bold ${ft.size}px 'Jua', sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 4;
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
+    function gameLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      update(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    /**
+     * ============================================================
+     * 11. 이벤트 리스너 등록
+     * ============================================================
+     */
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', startGame);
+
+    dropBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      triggerDrop();
+    });
+
+    // 캔버스 영역 터치/클릭으로 떨어뜨리기
+    canvasWrapper.addEventListener('pointerdown', (e) => {
+      if (state.status === 'playing') {
+        e.preventDefault();
+        triggerDrop();
+      }
+    });
+
+    // 스페이스바 / 아래 방향키 지원
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' || e.code === 'ArrowDown') {
+        if (state.status === 'playing') {
+          e.preventDefault();
+          triggerDrop();
+        }
+      }
+    });
+
+    // 음소거 토글
+    muteBtn.addEventListener('click', () => {
+      const muted = sound.toggleMute();
+      muteIcon.textContent = muted ? '🔇' : '🔊';
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // 초기화 및 루프 시작
+    window.addEventListener('load', () => {
+      loadBestScore();
+      resizeCanvas();
+      dropBtn.disabled = true;
+      requestAnimationFrame(gameLoop);
+    });
+  </script>
+</body>
+</html>
